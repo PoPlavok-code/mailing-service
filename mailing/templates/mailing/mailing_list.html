@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head><title>Рассылки</title></head>
+<body>
+<nav>
+    {% if user.is_authenticated %}
+        Привет, {{ user.username }} |
+        <a href="{% url 'mailing:home' %}">Главная</a> |
+        <form method="post" action="{% url 'mailing:logout' %}" style="display:inline;">
+    {% csrf_token %}
+    <button type="submit" style="background:none;border:none;color:blue;cursor:pointer;text-decoration:underline;">Выйти</button>
+</form>
+    {% else %}
+        <a href="{% url 'mailing:login' %}">Войти</a> |
+        <a href="{% url 'mailing:register' %}">Регистрация</a>
+    {% endif %}
+</nav>
+<hr>
+<h1>Рассылки</h1>
+<a href="{% url 'mailing:home' %}">← На главную</a> |
+<a href="{% url 'mailing:mailing_create' %}">+ Создать рассылку</a>
+<ul>
+{% for mailing in mailings %}
+    <li>
+        <strong>Рассылка #{{ mailing.pk }}</strong> — {{ mailing.status }}<br>
+        С {{ mailing.start_time }} по {{ mailing.end_time }}<br>
+        Сообщение: {{ mailing.message.subject }}<br>
+        Получателей: {{ mailing.recipients.count }}<br>
+        <a href="{% url 'mailing:mailing_update' pk=mailing.pk %}">Изменить</a>
+        <a href="{% url 'mailing:mailing_delete' pk=mailing.pk %}">Удалить</a>
+    </li>
+{% empty %}
+    <li>Рассылок пока нет</li>
+{% endfor %}
+</ul>
+</body>
+</html>

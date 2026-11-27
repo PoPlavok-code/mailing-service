@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head><title>Сервис рассылок</title></head>
+<body>
+<h1>Сервис управления рассылками</h1>
+
+<nav>
+    {% if user.is_authenticated %}
+        Привет, {{ user.username }}! |
+        <a href="{% url 'mailing:stats' %}">Статистика</a> |
+        <form method="post" action="{% url 'mailing:logout' %}" style="display:inline;">
+    {% csrf_token %}
+    <button type="submit" style="background:none;border:none;color:blue;cursor:pointer;text-decoration:underline;">Выйти</button>
+</form>
+    {% else %}
+        <a href="{% url 'mailing:login' %}">Войти</a> |
+        <a href="{% url 'mailing:register' %}">Регистрация</a>
+    {% endif %}
+</nav>
+<hr>
+
+<nav>
+    <a href="{% url 'mailing:client_list' %}">Клиенты</a> |
+    <a href="{% url 'mailing:message_list' %}">Сообщения</a> |
+    <a href="{% url 'mailing:mailing_list' %}">Рассылки</a>
+</nav>
+
+<h2>Статистика</h2>
+<ul>
+    <li>Всего рассылок: {{ total_mailings }}</li>
+    <li>Активных рассылок: {{ active_mailings }}</li>
+    <li>Всего клиентов: {{ total_clients }}</li>
+</ul>
+</body>
+</html>

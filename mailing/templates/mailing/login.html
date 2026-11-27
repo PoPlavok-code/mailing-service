@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html>
+<head><title>Вход</title></head>
+<body>
+<h1>Вход в систему</h1>
+<a href="{% url 'mailing:register' %}">Нет аккаунта? Зарегистрироваться</a> |
+<a href="{% url 'mailing:password_reset' %}">Забыли пароль?</a>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Войти</button>
+</form>
+</body>
+</html>

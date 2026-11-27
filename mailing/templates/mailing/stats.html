@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head><title>Статистика</title></head>
+<body>
+<h1>Статистика</h1>
+<a href="{% url 'mailing:home' %}">← На главную</a>
+
+<h2>Общие показатели</h2>
+<ul>
+    <li>Всего рассылок: {{ total_mailings }}</li>
+    <li>Всего попыток отправки: {{ total_attempts }}</li>
+    <li>Успешных: {{ success_attempts }}</li>
+    <li>Неуспешных: {{ fail_attempts }}</li>
+</ul>
+
+<h2>По рассылкам</h2>
+<table border="1" cellpadding="5">
+    <tr>
+        <th>ID</th>
+        <th>Статус</th>
+        <th>Попыток</th>
+    </tr>
+    {% for mailing in mailings %}
+    <tr>
+        <td><a href="{% url 'mailing:mailing_detail' pk=mailing.pk %}">#{{ mailing.pk }}</a></td>
+        <td>{{ mailing.status }}</td>
+        <td>{{ mailing.attempts.count }}</td>
+    </tr>
+    {% endfor %}
+</table>
+</body>
+</html>

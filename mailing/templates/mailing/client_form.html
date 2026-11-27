@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html>
+<head><title>Клиент</title></head>
+<body>
+<h1>{% if object %}Редактировать клиента{% else %}Новый клиент{% endif %}</h1>
+<a href="{% url 'mailing:client_list' %}">← К списку клиентов</a>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Сохранить</button>
+</form>
+</body>
+</html>

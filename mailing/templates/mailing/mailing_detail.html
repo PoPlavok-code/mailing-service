@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head><title>Рассылка #{{ mailing.pk }}</title></head>
+<body>
+<h1>Рассылка #{{ mailing.pk }} — {{ mailing.status }}</h1>
+<a href="{% url 'mailing:mailing_list' %}">← К списку рассылок</a>
+
+<h2>Информация</h2>
+<ul>
+    <li>Начало: {{ mailing.start_time }}</li>
+    <li>Окончание: {{ mailing.end_time }}</li>
+    <li>Сообщение: {{ mailing.message.subject }}</li>
+    <li>Получателей: {{ mailing.recipients.count }}</li>
+</ul>
+
+<h2>Действия</h2>
+<form method="post" action="{% url 'mailing:mailing_send' pk=mailing.pk %}" style="display:inline;">
+    {% csrf_token %}
+    <button type="submit">📧 Отправить рассылку сейчас</button>
+</form>
+<a href="{% url 'mailing:mailing_update' pk=mailing.pk %}">Изменить</a>
+<a href="{% url 'mailing:mailing_delete' pk=mailing.pk %}">Удалить</a>
+
+<h2>История попыток ({{ attempts|length }})</h2>
+{% if attempts %}
+<table border="1" cellpadding="5">
+    <tr>
+        <th>Время</th>
+        <th>Статус</th>
+        <th>Ответ сервера</th>
+    </tr>
+    {% for attempt in attempts %}
+    <tr>
+        <td>{{ attempt.attempt_time }}</td>
+        <td>{{ attempt.status }}</td>
+        <td>{{ attempt.server_response }}</td>
+    </tr>
+    {% endfor %}
+</table>
+{% else %}
+<p>Попыток отправки ещё не было.</p>
+{% endif %}
+
+{% if messages %}
+<h2>Уведомления</h2>
+<ul>
+    {% for message in messages %}
+    <li>{{ message }}</li>
+    {% endfor %}
+</ul>
+{% endif %}
+</body>
+</html>

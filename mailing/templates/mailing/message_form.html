@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html>
+<head><title>Сообщение</title></head>
+<body>
+<h1>{% if object %}Редактировать сообщение{% else %}Новое сообщение{% endif %}</h1>
+<a href="{% url 'mailing:message_list' %}">← К списку сообщений</a>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Сохранить</button>
+</form>
+</body>
+</html>

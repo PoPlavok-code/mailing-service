@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html>
+<head><title>Удалить сообщение</title></head>
+<body>
+<h1>Удалить сообщение "{{ object.subject }}"?</h1>
+<form method="post">
+    {% csrf_token %}
+    <button type="submit">Да, удалить</button>
+    <a href="{% url 'mailing:message_list' %}">Отмена</a>
+</form>
+</body>
+</html>
