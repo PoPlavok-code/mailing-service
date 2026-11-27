@@ -7,7 +7,15 @@ urlpatterns = [
     # Главная страница
     path('', views.HomeView.as_view(), name='home'),
     path('stats/', views.StatsView.as_view(), name='stats'),
+    # Пользователи (менеджер)
+    path('users/', views.UserListView.as_view(), name='user_list'),
+    path('users/<int:pk>/block/', views.UserBlockView.as_view(), name='user_block'),
 
+    # Отключение рассылки
+    path('mailings/<int:pk>/toggle/', views.MailingToggleView.as_view(), name='mailing_toggle'),
+
+    # Подтверждение email
+    path('accounts/verify/', views.VerifyEmailView.as_view(), name='verify_email'),
     # Клиенты
     path('clients/', views.ClientListView.as_view(), name='client_list'),
     path('clients/create/', views.ClientCreateView.as_view(), name='client_create'),

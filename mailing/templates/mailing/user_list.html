@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head><title>Пользователи</title></head>
+<body>
+<h1>Пользователи</h1>
+<a href="{% url 'mailing:home' %}">← На главную</a>
+<table border="1" cellpadding="5">
+    <tr>
+        <th>Логин</th>
+        <th>Email</th>
+        <th>Статус</th>
+        <th>Действие</th>
+    </tr>
+    {% for u in users %}
+    <tr>
+        <td>{{ u.username }}</td>
+        <td>{{ u.email }}</td>
+        <td>{% if u.is_active %}активен{% else %}заблокирован{% endif %}</td>
+        <td>
+            <form method="post" action="{% url 'mailing:user_block' pk=u.pk %}" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit">{% if u.is_active %}Заблокировать{% else %}Разблокировать{% endif %}</button>
+            </form>
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+</body>
+</html>

@@ -39,6 +39,7 @@ class Mailing(models.Model):
     message = models.ForeignKey(Message, on_delete=models.CASCADE, verbose_name='Сообщение', related_name='mailings')
     recipients = models.ManyToManyField(Client, verbose_name='Получатели', related_name='mailings')
     owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='mailings', null=True, blank=True)
+    is_active = models.BooleanField('Активна', default=True)
 
     class Meta:
         verbose_name = 'Рассылка'
@@ -54,6 +55,8 @@ class Mailing(models.Model):
 
     @property
     def status(self):
+        if not self.is_active:
+            return 'Завершена'
         now = timezone.now()
         if now < self.start_time:
             return 'Создана'

@@ -3,6 +3,7 @@
 <head><title>Рассылки</title></head>
 <body>
 <nav>
+    {% if mailing.is_active %}✅{% else %}❌{% endif %}
     {% if user.is_authenticated %}
         Привет, {{ user.username }} |
         <a href="{% url 'mailing:home' %}">Главная</a> |

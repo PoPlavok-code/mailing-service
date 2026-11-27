@@ -20,6 +20,9 @@
 <hr>
 
 <nav>
+    {% if user.is_staff %}
+    | <a href="{% url 'mailing:user_list' %}">Пользователи</a>
+{% endif %}
     <a href="{% url 'mailing:client_list' %}">Клиенты</a> |
     <a href="{% url 'mailing:message_list' %}">Сообщения</a> |
     <a href="{% url 'mailing:mailing_list' %}">Рассылки</a>
