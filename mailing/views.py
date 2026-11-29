@@ -21,6 +21,15 @@ from .forms import UserRegisterForm
 from django.utils import timezone
 
 
+# ==================== ВСПОМОГАТЕЛЬНАЯ ФУНКЦИЯ ====================
+
+def clear_mailing_cache():
+    """Сброс кеша при изменении данных"""
+    cache.delete('total_mailings')
+    cache.delete('active_mailings')
+    cache.delete('total_clients')
+
+
 # ==================== МИКСИН ДЛЯ МЕНЕДЖЕРА ====================
 
 class ManagerRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
@@ -40,9 +49,14 @@ class HomeView(TemplateView):
             'total_mailings', Mailing.objects.count, 60
         )
         now = timezone.now()
+        # Активные только со статусом «Запущена» и is_active=True
         context['active_mailings'] = cache.get_or_set(
             'active_mailings',
-            lambda: Mailing.objects.filter(start_time__lte=now, end_time__gte=now).count(),
+            lambda: Mailing.objects.filter(
+                start_time__lte=now,
+                end_time__gte=now,
+                is_active=True
+            ).count(),
             60
         )
         context['total_clients'] = cache.get_or_set(
@@ -73,7 +87,9 @@ class ClientCreateView(LoginRequiredMixin, CreateView):
 
     def form_valid(self, form):
         form.instance.owner = self.request.user
-        return super().form_valid(form)
+        response = super().form_valid(form)
+        clear_mailing_cache()
+        return response
 
 
 class ClientUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
@@ -93,6 +109,11 @@ class ClientDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
 
     def test_func(self):
         return self.request.user == self.get_object().owner
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        clear_mailing_cache()
+        return response
 
 
 # ==================== СООБЩЕНИЯ ====================
@@ -168,7 +189,9 @@ class MailingCreateView(LoginRequiredMixin, CreateView):
 
     def form_valid(self, form):
         form.instance.owner = self.request.user
-        return super().form_valid(form)
+        response = super().form_valid(form)
+        clear_mailing_cache()
+        return response
 
 
 class MailingUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
@@ -196,6 +219,11 @@ class MailingDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     def test_func(self):
         return self.request.user == self.get_object().owner
 
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        clear_mailing_cache()
+        return response
+
 
 class MailingDetailView(LoginRequiredMixin, DetailView):
     model = Mailing
@@ -215,6 +243,16 @@ class MailingSendView(LoginRequiredMixin, View):
         mailing = Mailing.objects.get(pk=pk)
         now = timezone.now()
 
+        # Запрет отправки чужой рассылки (кроме менеджера)
+        if mailing.owner != request.user and not request.user.is_staff:
+            messages.error(request, 'Нельзя отправить чужую рассылку')
+            return HttpResponseRedirect(reverse('mailing:mailing_list'))
+
+        # Запрет отправки отключённой рассылки
+        if not mailing.is_active:
+            messages.error(request, 'Рассылка отключена')
+            return HttpResponseRedirect(reverse('mailing:mailing_detail', kwargs={'pk': pk}))
+
         if now < mailing.start_time:
             messages.error(request, f'Рассылка ещё не началась. Старт: {mailing.start_time}')
             return HttpResponseRedirect(reverse('mailing:mailing_list'))
@@ -224,6 +262,7 @@ class MailingSendView(LoginRequiredMixin, View):
             return HttpResponseRedirect(reverse('mailing:mailing_list'))
 
         recipients = mailing.recipients.all()
+        attempts_to_create = []
         sent = 0
         failed = 0
 
@@ -236,34 +275,35 @@ class MailingSendView(LoginRequiredMixin, View):
                     recipient_list=[client.email],
                     fail_silently=False,
                 )
-                MailingAttempt.objects.create(
+                attempts_to_create.append(MailingAttempt(
                     mailing=mailing,
                     status=MailingAttempt.Status.SUCCESS,
                     server_response='Письмо успешно отправлено',
-                )
+                ))
                 sent += 1
             except Exception as e:
-                MailingAttempt.objects.create(
+                attempts_to_create.append(MailingAttempt(
                     mailing=mailing,
                     status=MailingAttempt.Status.FAILURE,
                     server_response=str(e),
-                )
+                ))
                 failed += 1
 
-        cache.delete('total_mailings')
-        cache.delete('active_mailings')
-        cache.delete('total_clients')
+        # Один INSERT вместо N отдельных
+        MailingAttempt.objects.bulk_create(attempts_to_create)
+
+        clear_mailing_cache()
 
         messages.success(request, f'Рассылка #{mailing.pk}: отправлено {sent}, ошибок {failed}')
         return HttpResponseRedirect(reverse('mailing:mailing_detail', kwargs={'pk': pk}))
 
 
 class MailingToggleView(ManagerRequiredMixin, View):
-    """Менеджер включает/отключает рассылку"""
     def post(self, request, pk):
         mailing = Mailing.objects.get(pk=pk)
         mailing.is_active = not mailing.is_active
         mailing.save()
+        clear_mailing_cache()
         messages.success(request, f'Рассылка #{mailing.pk}: '
                                   f'{"отключена" if not mailing.is_active else "включена"}')
         return HttpResponseRedirect(reverse('mailing:mailing_detail', kwargs={'pk': pk}))
@@ -321,7 +361,7 @@ class RegisterView(CreateView):
 
     def form_valid(self, form):
         user = form.save(commit=False)
-        user.is_active = False  # неактивен до подтверждения email
+        user.is_active = False
         user.save()
         token = default_token_generator.make_token(user)
         link = self.request.build_absolute_uri(
